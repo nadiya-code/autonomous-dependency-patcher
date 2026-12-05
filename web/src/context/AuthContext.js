@@ -28,17 +28,17 @@ export function AuthProvider({ children }) {
 
   const login = (email, password) => authenticate("login", { email, password });
   const register = (name, email, password) => authenticate("register", { name, email, password });
+  const loginWithGoogle = (credential) => authenticate("google", { credential });
   const logout = () => {
     localStorage.removeItem("token");
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, setUser, loading, login, register, loginWithGoogle, logout }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
 export const useAuth = () => useContext(AuthContext);
-

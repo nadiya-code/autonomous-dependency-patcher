@@ -19,7 +19,7 @@ if node -e 'const s=require("./package.json").scripts||{};process.exit(s.build?0
 fi
 echo "[result] tests=$T build=$B"`;
 
-exports.runInSandbox = (hostDir, folder, timeoutMs = 5 * 60 * 1000) =>
+const runDocker = (hostDir, folder, timeoutMs) =>
   new Promise((resolve) => {
     const name = `dg-${crypto.randomBytes(6).toString("hex")}`;
     const args = [
@@ -66,3 +66,18 @@ exports.runInSandbox = (hostDir, folder, timeoutMs = 5 * 60 * 1000) =>
       }
     });
   });
+
+exports.runInSandbox = (hostDir, folder, timeoutMs = 5 * 60 * 1000) => {
+  const mode = process.env.SANDBOX_MODE || (process.env.SANDBOX_ENABLED === "false" ? "off" : "docker");
+  if (mode === "actions") {
+    return require("./remoteValidation").runRemote(hostDir, folder, timeoutMs + 4 * 60 * 1000);
+  }
+  if (mode === "off") {
+    return Promise.resolve({
+      ok: false,
+      stage: "sandbox unavailable on this server",
+      log: "Patch validation needs Docker or a validation runner, which is not configured in this deployment.",
+    });
+  }
+  return runDocker(hostDir, folder, timeoutMs);
+};

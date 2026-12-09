@@ -45,14 +45,28 @@ exports.completeRun = (entry, body) => {
 
 exports.runRemote = async (hostDir, folder, timeoutMs) => {
   const url = (process.env.PUBLIC_API_URL || "").replace(/\/$/, "");
-  const repo = process.env.RUNNER_REPO;
+  const repo = (process.env.RUNNER_REPO || "").trim();
   const pat = process.env.RUNNER_PAT;
 
+  // Check required environment variables
   if (!url || !repo || !pat) {
     return {
       ok: false,
       stage: "remote validation is not configured",
       log: "Set PUBLIC_API_URL, RUNNER_REPO and RUNNER_PAT.",
+    };
+  }
+
+  // RUNNER_REPO must be owner/repository, not a full GitHub URL
+  if (
+    repo.startsWith("https://") ||
+    repo.startsWith("http://") ||
+    repo.split("/").length !== 2
+  ) {
+    return {
+      ok: false,
+      stage: "invalid RUNNER_REPO configuration",
+      log: "Set RUNNER_REPO to owner/repository format, for example: nadiya-code/dependencyguard-runner",
     };
   }
 
@@ -71,16 +85,25 @@ exports.runRemote = async (hostDir, folder, timeoutMs) => {
 
   const runId = crypto.randomBytes(12).toString("hex");
   const token = crypto.randomBytes(32).toString("hex");
+
   const tgz = path.join(os.tmpdir(), `dg-run-${runId}.tgz`);
 
-  await exec("tar", [
-    "-czf",
-    tgz,
-    "--exclude=node_modules",
-    "-C",
-    hostDir,
-    ".",
-  ]);
+  try {
+    await exec("tar", [
+      "-czf",
+      tgz,
+      "--exclude=node_modules",
+      "-C",
+      hostDir,
+      ".",
+    ]);
+  } catch (error) {
+    return {
+      ok: false,
+      stage: "could not package validation source",
+      log: String(error.message || error).slice(-6000),
+    };
+  }
 
   return new Promise((resolve) => {
     let timer;
@@ -123,6 +146,10 @@ exports.runRemote = async (hostDir, folder, timeoutMs) => {
       `https://api.github.com/repos/${repo}` +
       `/actions/workflows/validate.yml/dispatches`;
 
+    console.log("Starting GitHub Actions validation.");
+    console.log("Runner repository:", repo);
+    console.log("Runner branch:", process.env.RUNNER_REF || "main");
+
     fetch(workflowUrl, {
       method: "POST",
       headers: {
@@ -145,6 +172,12 @@ exports.runRemote = async (hostDir, folder, timeoutMs) => {
         if (res.status !== 204) {
           const details = await res.text();
 
+          console.error(
+            "GitHub Actions dispatch failed:",
+            res.status,
+            details
+          );
+
           entry.finish({
             ok: false,
             stage: `could not start the validation runner (GitHub ${res.status})`,
@@ -154,13 +187,15 @@ exports.runRemote = async (hostDir, folder, timeoutMs) => {
           return;
         }
 
-        console.log("GitHub validation workflow dispatched successfully.");
+        console.log("GitHub Actions workflow dispatched successfully.");
       })
       .catch((error) => {
+        console.error("GitHub Actions dispatch error:", error);
+
         entry.finish({
           ok: false,
           stage: "could not reach GitHub to start validation",
-          log: error.message || "Unknown network error",
+          log: String(error.message || error).slice(-6000),
         });
       });
   });

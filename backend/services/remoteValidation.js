@@ -98,6 +98,7 @@ exports.runRemote = async (hostDir, folder, timeoutMs) => {
       if (entry.done) return;
 
       entry.done = true;
+
       clearTimeout(timer);
       pending.delete(runId);
 
@@ -118,51 +119,48 @@ exports.runRemote = async (hostDir, folder, timeoutMs) => {
 
     pending.set(runId, entry);
 
-    fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/validate.yml/dispatches`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${pat}`,
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "Content-Type": "application/json",
+    const workflowUrl =
+      `https://api.github.com/repos/${repo}` +
+      `/actions/workflows/validate.yml/dispatches`;
+
+    fetch(workflowUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${pat}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        ref: process.env.RUNNER_REF || "main",
+        inputs: {
+          run_id: runId,
+          dir,
+          token,
+          api_url: url,
         },
-        body: JSON.stringify({
-          ref: process.env.RUNNER_REF || "main",
-          inputs: {
-            run_id: runId,
-            dir,
-            token,
-            api_url: url,
-          },
-        }),
-      }
-    )
+      }),
+    })
       .then(async (res) => {
         if (res.status !== 204) {
           const details = await res.text();
 
-          console.error(
-            "GitHub workflow dispatch failed:",
-            res.status,
-            details
-          );
-
           entry.finish({
             ok: false,
             stage: `could not start the validation runner (GitHub ${res.status})`,
-            log: details.slice(0, 1000),
+            log: details.slice(-6000),
           });
+
+          return;
         }
+
+        console.log("GitHub validation workflow dispatched successfully.");
       })
       .catch((error) => {
-        console.error("GitHub workflow dispatch error:", error);
-
         entry.finish({
           ok: false,
           stage: "could not reach GitHub to start validation",
-          log: "",
+          log: error.message || "Unknown network error",
         });
       });
   });

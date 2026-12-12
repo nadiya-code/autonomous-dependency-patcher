@@ -77,7 +77,7 @@ async function commitFile(octokit, { owner, repo, branch, filePath, content, mes
   });
 }
 
-exports.createPatch = async (userId, scan) => {
+exports.createPatch = async (userId, scan, onProgress = () => {}) => {
   const [owner, repo] = scan.repoFullName.split("/");
   const octokit = await getOctokitForUser(userId);
 
@@ -91,6 +91,7 @@ exports.createPatch = async (userId, scan) => {
   const { data: ref } = await octokit.rest.git.getRef({ owner, repo, ref: `heads/${base}` });
   const baseSha = ref.object.sha;
 
+  onProgress("Downloading the repository");
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "dg-"));
   try {
     // 1. Download and extract the repo at the exact commit we are patching
@@ -101,6 +102,7 @@ exports.createPatch = async (userId, scan) => {
     await fs.mkdir(srcDir);
     await exec("tar", ["-xzf", tarPath, "-C", srcDir, "--strip-components=1"]);
 
+    onProgress("Applying the patch");
     // 2. Apply the patch locally
     const summary = [];
     for (const [folder, changes] of Object.entries(plan)) {
@@ -115,6 +117,7 @@ exports.createPatch = async (userId, scan) => {
     }
     if (summary.length === 0) throw new Error("Nothing to change in package.json files");
 
+    onProgress("Validating in the sandbox");
     // 3. Validate inside Docker
     const folders = [...new Set(summary.map((s) => s.folder))];
     const validation = [];
@@ -130,6 +133,7 @@ exports.createPatch = async (userId, scan) => {
       }
     }
 
+    onProgress("Creating the pull request");
     // 4. Validation passed: branch, commit package.json + lockfile, open PR
     const branch = `dependency-patch/${Date.now()}`;
     await octokit.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: baseSha });
@@ -190,3 +194,4 @@ exports.createPatch = async (userId, scan) => {
     await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
   }
 };
+

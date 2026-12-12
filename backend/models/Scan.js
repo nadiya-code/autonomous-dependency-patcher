@@ -26,9 +26,11 @@ const scanSchema = new mongoose.Schema(
     error: String,
     patch: mongoose.Schema.Types.Mixed,
     patchAttempt: mongoose.Schema.Types.Mixed,
+    patchJob: mongoose.Schema.Types.Mixed,
   },
   { timestamps: true }
 );
 
 module.exports = mongoose.model("Scan", scanSchema);
+
 

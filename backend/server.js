@@ -50,9 +50,11 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-connectDB().then(() => {
+connectDB().then(async () => {
+  await require("./models/Scan").updateMany({ "patchJob.status": "running" }, { $set: { "patchJob.status": "failed", "patchJob.error": "Interrupted by a server restart. Please try again.", "patchJob.finishedAt": new Date() } }).catch(() => {});
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 });
+
 
 
 

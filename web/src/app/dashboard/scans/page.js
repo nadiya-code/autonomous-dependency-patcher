@@ -33,7 +33,7 @@ export default function Scans() {
             <tbody>
               {scans.map((s) => (
                 <tr key={s._id} className="border-b border-slate-800/60 text-slate-300">
-                  <td className="py-3"><Link href={`/dashboard/scans/${s._id}`} className="text-green-400 hover:underline">{s.repoFullName}</Link></td>
+                  <td className="py-3"><Link href={`/dashboard/scans/${s._id}`} className="text-green-400 hover:underline">{s.repoFullName}</Link>{s.trigger === "scheduled" && <span className="ml-2 text-[10px] bg-blue-500/10 text-blue-400 px-1.5 py-0.5 rounded">scheduled</span>}{s.newVulnCount > 0 && <span className="ml-2 text-[10px] bg-red-500/10 text-red-400 px-1.5 py-0.5 rounded">{s.newVulnCount} new</span>}</td>
                   <td>{new Date(s.createdAt).toLocaleString()}</td>
                   <td>{s.vulnCount}</td>
                   <td>{s.status}</td>
@@ -46,3 +46,4 @@ export default function Scans() {
     </div>
   );
 }
+

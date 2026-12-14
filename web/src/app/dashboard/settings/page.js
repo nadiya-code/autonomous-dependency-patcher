@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api";
+import AutoScanSection from "@/components/AutoScanSection";
 
 const input =
   "w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-green-500 disabled:opacity-60";
@@ -164,6 +165,8 @@ export default function SettingsPage() {
         )}
       </Section>
 
+      <AutoScanSection />
+
       <Section icon={Sparkles} title="AI assistance" text="When an upgrade breaks your tests or build, AI can suggest code fixes. Fixes are validated in the sandbox and shown in the pull request for your review.">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -188,5 +191,6 @@ export default function SettingsPage() {
     </div>
   );
 }
+
 
 

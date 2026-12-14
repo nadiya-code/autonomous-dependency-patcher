@@ -24,6 +24,8 @@ const scanSchema = new mongoose.Schema(
     vulnCount: { type: Number, default: 0 },
     vulnerabilities: [vulnSchema],
     error: String,
+    trigger: String,
+    newVulnCount: Number,
     patch: mongoose.Schema.Types.Mixed,
     patchAttempt: mongoose.Schema.Types.Mixed,
     patchJob: mongoose.Schema.Types.Mixed,
@@ -32,5 +34,6 @@ const scanSchema = new mongoose.Schema(
 );
 
 module.exports = mongoose.model("Scan", scanSchema);
+
 
 

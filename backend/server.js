@@ -8,6 +8,9 @@ const { apiLimiter } = require("./middleware/limits");
 const authRoutes = require("./routes/authRoutes");
 const githubRoutes = require("./routes/githubRoutes");
 const scanRoutes = require("./routes/scanRoutes");
+const autoScanRoutes = require("./routes/autoScanRoutes");
+const cronRoutes = require("./routes/cronRoutes");
+const { runDueScans } = require("./services/scheduler");
 const internalRoutes = require("./routes/internalRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const adminRoutes = require("./routes/adminRoutes");
@@ -39,6 +42,8 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/github", githubRoutes);
 app.use("/api/scans", scanRoutes);
+app.use("/api/auto-scan", autoScanRoutes);
+app.use("/api/internal/cron", cronRoutes);
 app.use("/api/internal/validation", internalRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api", dashboardRoutes);
@@ -53,7 +58,11 @@ const PORT = process.env.PORT || 5000;
 connectDB().then(async () => {
   await require("./models/Scan").updateMany({ "patchJob.status": "running" }, { $set: { "patchJob.status": "failed", "patchJob.error": "Interrupted by a server restart. Please try again.", "patchJob.finishedAt": new Date() } }).catch(() => {});
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+  if (process.env.SCHEDULER_INPROCESS !== "false") {
+    setInterval(() => runDueScans().catch((e) => console.error("Scheduler error:", e.message)), 15 * 60 * 1000);
+  }
 });
+
 
 
 

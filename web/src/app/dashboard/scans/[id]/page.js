@@ -13,6 +13,7 @@ const STEPS = [
   "Downloading the repository",
   "Applying the patch",
   "Validating in the sandbox",
+  "Fixing code with AI",
   "Creating the pull request",
 ];
 
@@ -76,7 +77,8 @@ export default function ScanDetail() {
   if (error) return <ErrorBox message={error} />;
   if (!scan) return <PageSkeleton />;
 
-  const currentIdx = Math.max(0, STEPS.indexOf(job?.step));
+  const steps = STEPS.filter((s) => s !== "Fixing code with AI" || job?.ai || job?.step === "Fixing code with AI");
+  const currentIdx = Math.max(0, steps.indexOf(job?.step));
   const elapsed = running && job?.startedAt ? Math.max(0, Math.floor((now - new Date(job.startedAt).getTime()) / 1000)) : 0;
 
   return (
@@ -107,7 +109,7 @@ export default function ScanDetail() {
                     <span className="text-slate-400 text-sm tabular-nums">{fmt(elapsed)}</span>
                   </div>
                   <ul className="mt-4 space-y-2">
-                    {STEPS.map((s, i) => (
+                    {steps.map((s, i) => (
                       <li key={s} className={`flex items-center gap-3 text-sm ${i <= currentIdx ? "text-slate-200" : "text-slate-600"}`}>
                         {i < currentIdx ? <CheckCircle2 size={16} className="text-green-400" />
                           : i === currentIdx ? <Loader2 size={16} className="text-yellow-400 animate-spin" />
@@ -172,3 +174,4 @@ export default function ScanDetail() {
     </div>
   );
 }
+

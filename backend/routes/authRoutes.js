@@ -15,6 +15,8 @@ router.post("/forgot-password", authLimiter, forgotPassword);
 router.post("/reset-password", authLimiter, resetPassword);
 router.get("/me", auth, getMe);
 router.patch("/profile", auth, updateProfile);
+router.patch("/ai-settings", auth, require("../controllers/authController").updateAiSetting);
 router.patch("/password", auth, authLimiter, changePassword);
 
 module.exports = router;
+

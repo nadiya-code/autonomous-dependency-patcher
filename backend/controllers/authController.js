@@ -11,6 +11,7 @@ const publicUser = (u) => ({
   email: u.email,
   role: u.role,
   isPlatformAdmin: !!u.isPlatformAdmin,
+  aiMigrationEnabled: !!u.aiMigrationEnabled,
   githubInstallationId: u.githubInstallationId,
   githubLogin: u.githubLogin,
   isOwner: !!u.isOwner,
@@ -63,7 +64,7 @@ exports.login = async (req, res) => {
 };
 
 exports.getMe = async (req, res) => {
-  res.json({ user: req.user });
+  res.json({ user: { ...req.user.toObject(), aiAvailable: Boolean(process.env.ANTHROPIC_API_KEY) && process.env.AI_MIGRATION_ENABLED !== "false" } });
 };
 
 
@@ -195,5 +196,19 @@ exports.googleLogin = async (req, res) => {
   } catch (error) {
     console.error("Google login error:", error.message);
     res.status(401).json({ message: "Google sign-in failed. Please try again." });
+  }
+};
+
+
+exports.updateAiSetting = async (req, res) => {
+  try {
+    const { enabled } = req.body;
+    if (typeof enabled !== "boolean") {
+      return res.status(400).json({ message: "enabled must be true or false" });
+    }
+    await User.updateOne({ _id: req.user._id }, { $set: { aiMigrationEnabled: enabled } });
+    res.json({ ok: true, aiMigrationEnabled: enabled });
+  } catch (error) {
+    res.status(500).json({ message: "Server error" });
   }
 };

@@ -86,6 +86,23 @@ export default function SettingsPage() {
     }
   };
 
+  const [savingAi, setSavingAi] = useState(false);
+
+  const toggleAi = async () => {
+    const next = !user.aiMigrationEnabled;
+    if (next && !window.confirm("Turn on AI-assisted migration? If an upgrade breaks your tests or build, the failing log and relevant source files from the repository being patched are sent to an AI service to suggest fixes. You can turn this off at any time.")) return;
+    setSavingAi(true);
+    try {
+      await apiFetch("/auth/ai-settings", { method: "PATCH", body: JSON.stringify({ enabled: next }) });
+      setUser({ ...user, aiMigrationEnabled: next });
+      toast(next ? "AI assistance turned on" : "AI assistance turned off");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      setSavingAi(false);
+    }
+  };
+
   const connected = !!user?.githubInstallationId;
 
   return (
@@ -147,18 +164,29 @@ export default function SettingsPage() {
         )}
       </Section>
 
-      <Section icon={Sparkles} title="AI assistance" text="Let AI suggest code fixes when an upgrade breaks your tests or build.">
-        <div className="flex items-center justify-between opacity-60">
-          <span className="text-sm text-slate-300">AI-assisted code migration</span>
-          <span className="flex items-center gap-2 text-xs text-slate-500">
-            Coming soon
-            <span className="w-10 h-6 rounded-full bg-slate-700 relative">
-              <span className="absolute left-1 top-1 w-4 h-4 rounded-full bg-slate-400" />
-            </span>
-          </span>
+      <Section icon={Sparkles} title="AI assistance" text="When an upgrade breaks your tests or build, AI can suggest code fixes. Fixes are validated in the sandbox and shown in the pull request for your review.">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-slate-200">AI-assisted code migration</p>
+            <p className="text-xs text-slate-500 mt-1 max-w-md">
+              {user?.aiAvailable === false
+                ? "Not available on this server."
+                : "Off by default. When on, the failing log and the source files that use the upgraded packages are sent to an AI service (Anthropic API) to suggest edits."}
+            </p>
+          </div>
+          <button
+            onClick={toggleAi}
+            disabled={savingAi || user?.aiAvailable === false}
+            aria-pressed={!!user?.aiMigrationEnabled}
+            aria-label="Toggle AI-assisted code migration"
+            className={`w-12 h-7 rounded-full relative transition shrink-0 disabled:opacity-50 ${user?.aiMigrationEnabled ? "bg-green-500" : "bg-slate-700"}`}
+          >
+            <span className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all ${user?.aiMigrationEnabled ? "left-6" : "left-1"}`} />
+          </button>
         </div>
       </Section>
     </div>
   );
 }
+
 

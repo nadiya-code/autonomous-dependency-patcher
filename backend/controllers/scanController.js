@@ -8,8 +8,8 @@ async function runPatchJob(scanId, userId) {
   const set = (fields) => Scan.updateOne({ _id: scanId }, { $set: fields });
   try {
     const scan = await Scan.findById(scanId);
-    const patch = await createPatch(userId, scan, (step) => {
-      set({ "patchJob.step": step }).catch(() => {});
+    const patch = await createPatch(userId, scan, (step, extra) => {
+      set({ "patchJob.step": step, ...(extra || {}) }).catch(() => {});
     });
     await set({
       patch,
@@ -115,3 +115,4 @@ exports.getPatchStatus = async (req, res) => {
     res.status(404).json({ message: "Scan not found" });
   }
 };
+

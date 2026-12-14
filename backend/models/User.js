@@ -6,13 +6,14 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: function () { return !this.googleId; }, minlength: 8 },
     role: { type: String, enum: ["admin", "member"], default: "admin" },
-    githubLogin: { type: String }, githubInstallationId: { type: Number }, isPlatformAdmin: { type: Boolean, default: false }, googleId: { type: String, unique: true, sparse: true }, resetTokenHash: { type: String, select: false }, resetTokenExpires: { type: Date, select: false }, isOwner: { type: Boolean, default: false }, canManageAdmins: { type: Boolean, default: false }, disabled: { type: Boolean, default: false },
+    githubLogin: { type: String }, aiMigrationEnabled: { type: Boolean, default: false }, githubInstallationId: { type: Number }, isPlatformAdmin: { type: Boolean, default: false }, googleId: { type: String, unique: true, sparse: true }, resetTokenHash: { type: String, select: false }, resetTokenExpires: { type: Date, select: false }, isOwner: { type: Boolean, default: false }, canManageAdmins: { type: Boolean, default: false }, disabled: { type: Boolean, default: false },
     githubToken: { type: String, select: false },
   },
   { timestamps: true }
 );
 
 module.exports = mongoose.model("User", userSchema);
+
 
 
 

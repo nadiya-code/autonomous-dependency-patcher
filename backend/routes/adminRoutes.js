@@ -16,5 +16,7 @@ router.patch("/users/:id", setDisabled);
 router.patch("/users/:id/admin", manageAdmins, setAdmin);
 router.patch("/users/:id/manage-admins", ownerOnly, setManageAdmins);
 router.get("/scans", listScans);
+router.use("/cms", require("./cmsRoutes"));
 
 module.exports = router;
+

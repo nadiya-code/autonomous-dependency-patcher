@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ShieldCheck, LayoutDashboard, Users, ScanSearch, ArrowLeft, LogOut } from "lucide-react";
+import { ShieldCheck, LayoutDashboard, Users, ScanSearch, ArrowLeft, LogOut, FileText } from "lucide-react";
 import { ToastProvider } from "@/components/Toast";
 import { PageSkeleton } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -12,6 +12,7 @@ const tabs = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/scans", label: "All scans", icon: ScanSearch },
+  { href: "/admin/cms", label: "Content", icon: FileText },
 ];
 
 export default function AdminLayout({ children }) {
@@ -56,3 +57,4 @@ export default function AdminLayout({ children }) {
     </ToastProvider>
   );
 }
+

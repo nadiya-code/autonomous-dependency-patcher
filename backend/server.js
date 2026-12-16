@@ -8,6 +8,7 @@ const { apiLimiter } = require("./middleware/limits");
 const authRoutes = require("./routes/authRoutes");
 const githubRoutes = require("./routes/githubRoutes");
 const scanRoutes = require("./routes/scanRoutes");
+const publicRoutes = require("./routes/publicRoutes");
 const autoScanRoutes = require("./routes/autoScanRoutes");
 const cronRoutes = require("./routes/cronRoutes");
 const { runDueScans } = require("./services/scheduler");
@@ -42,6 +43,7 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/github", githubRoutes);
 app.use("/api/scans", scanRoutes);
+app.use("/api/public", publicRoutes);
 app.use("/api/auto-scan", autoScanRoutes);
 app.use("/api/internal/cron", cronRoutes);
 app.use("/api/internal/validation", internalRoutes);
@@ -62,6 +64,7 @@ connectDB().then(async () => {
     setInterval(() => runDueScans().catch((e) => console.error("Scheduler error:", e.message)), 15 * 60 * 1000);
   }
 });
+
 
 
 

@@ -22,3 +22,10 @@ export async function apiFetch(path, options = {}) {
   }
   return data;
 }
+
+export const mediaUrl = (v) =>
+  typeof v === "string" && v.startsWith("media:")
+    ? `${API}/public/media/${v.slice(6)}`
+    : typeof v === "string" && v.startsWith("https://")
+    ? v
+    : "";
